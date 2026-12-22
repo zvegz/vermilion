@@ -1,0 +1,51 @@
+
+name: Vermilion - Manual CI
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vermilion-manual-ci
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Hardware-free tests
+    runs-on: macos-15
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show environment
+        run: |
+          sw_vers
+          xcode-select -p
+          clang --version
+
+      - name: Run mock tests
+        run: |
+          set -euo pipefail
+          bash tests/mock/run.sh
+          bash tests/mock/b15test.sh
+          bash tests/mock/m7test.sh
+          bash tests/mock/dettest.sh
+          bash tests/mock/phxctl_serve_test.sh
+          bash tests/mock/faultdef_test.sh
+          bash tests/mock/recover_test.sh
+          bash tests/mock/fd3_shader_test.sh
+
+      - name: Upload test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vermilion-test-logs
+          path: |
+            build/
+            /tmp/vermilion-*.log
+          if-no-files-found: ignore
+          retention-days: 7
